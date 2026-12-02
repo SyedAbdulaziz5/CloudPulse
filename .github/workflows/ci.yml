@@ -16,6 +16,15 @@ jobs:
   python:
     name: Python (lint, types, tests)
     runs-on: ubuntu-latest
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:latest
+        ports:
+          - 8001:8000
+    env:
+      CLOUDPULSE_TEST_DYNAMODB_ENDPOINT: http://localhost:8001
+      # Integration tests must run in CI; a missing database fails the build.
+      CLOUDPULSE_REQUIRE_INTEGRATION: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -25,7 +34,7 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
-      - run: uv run pytest --cov --cov-report=term-missing
+      - run: uv run pytest --cov=packages --cov=services --cov-report=term-missing
 
   web:
     name: Web (lint, types, tests, build)

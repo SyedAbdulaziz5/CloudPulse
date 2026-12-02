@@ -9,7 +9,7 @@ behavior, correlates related signals into incidents, investigates them with an
 evidence-grounded AI agent, tracks AWS spending anomalies, and recommends
 corrective actions that require human approval.
 
-> **Status: under active development (Phase 0 of 14: repository foundation).**
+> **Status: under active development (Phase 1 of 14 complete: backend core and data layer).**
 > This README grows with each phase. Nothing below is claimed as built until
 > its phase is complete.
 
@@ -45,6 +45,7 @@ botocore stubs, and LocalStack. See [ADR 0001](docs/decisions/0001-monorepo-and-
 ```
 apps/web            Next.js dashboard (TypeScript, Tailwind)
 packages/core       Shared domain models and business logic (Python)
+packages/storage    Repositories: in-memory and DynamoDB
 services/api        FastAPI backend
 services/ingest     Event ingestion Lambda (EventBridge → SQS → Lambda)
 infra/terraform     Infrastructure as code
@@ -60,9 +61,12 @@ cp .env.example .env
 make install     # Python + web dependencies
 make up          # DynamoDB Local + API in Docker (http://localhost:8080/health)
 make web         # Dashboard at http://localhost:3100
-make check       # Lint, type-check and test everything
+make check       # Lint, type-check and test everything (needs `make up`)
 make hooks       # Install pre-commit hooks (secret scanning, formatting)
 ```
+
+API docs (OpenAPI) are at http://localhost:8080/docs. The storage design is in
+[docs/data-model.md](docs/data-model.md).
 
 ## Tech stack
 

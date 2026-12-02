@@ -3,7 +3,13 @@ name: cloudpulse
 services:
   dynamodb:
     image: amazon/dynamodb-local:latest
-    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-inMemory"]
+    # Persistent local data (survives restarts). `make reset-db` wipes it.
+    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "/home/dynamodblocal/data"]
+    working_dir: /home/dynamodblocal
+    # The named volume is created root-owned; DynamoDB Local must be able to write to it.
+    user: root
+    volumes:
+      - dynamodb-data:/home/dynamodblocal/data
     ports:
       - "${CLOUDPULSE_DYNAMODB_PORT:-8001}:8000"
 
@@ -16,8 +22,13 @@ services:
         required: false
     environment:
       CLOUDPULSE_MODE: ${CLOUDPULSE_MODE:-demo}
+      CLOUDPULSE_ENV: local
+      CLOUDPULSE_STORAGE_BACKEND: dynamodb
       CLOUDPULSE_DYNAMODB_ENDPOINT: http://dynamodb:8000
     ports:
       - "${CLOUDPULSE_API_PORT:-8080}:8000"
     depends_on:
       - dynamodb
+
+volumes:
+  dynamodb-data:

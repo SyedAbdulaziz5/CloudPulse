@@ -9,16 +9,18 @@ dependencies = []
 package = false
 
 [tool.uv.workspace]
-members = ["packages/core", "services/api", "services/ingest"]
+members = ["packages/core", "packages/storage", "services/api", "services/ingest"]
 
 [tool.uv.sources]
 cloudpulse-core = { workspace = true }
+cloudpulse-storage = { workspace = true }
 cloudpulse-api = { workspace = true }
 cloudpulse-ingest = { workspace = true }
 
 [dependency-groups]
 dev = [
     "cloudpulse-core",
+    "cloudpulse-storage",
     "cloudpulse-api",
     "cloudpulse-ingest",
     "pytest>=8.3",
@@ -26,30 +28,32 @@ dev = [
     "httpx>=0.28",
     "ruff>=0.8",
     "mypy>=1.13",
+    "boto3-stubs[dynamodb]>=1.35",
 ]
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["packages/core/src", "services/api/src", "services/ingest/src"]
+src = ["packages/core/src", "packages/storage/src", "services/api/src", "services/ingest/src"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N", "S", "SIM", "RUF", "PTH", "C4"]
 ignore = []
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["S101"]
+"**/tests/**" = ["S101", "S105", "S106"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
-mypy_path = ["packages/core/src", "services/api/src", "services/ingest/src"]
+mypy_path = ["packages/core/src", "packages/storage/src", "services/api/src", "services/ingest/src"]
 explicit_package_bases = true
-files = ["packages/core/src", "services/api/src", "services/ingest/src"]
+files = ["packages/core/src", "packages/storage/src", "services/api/src", "services/ingest/src"]
 
 [tool.pytest.ini_options]
-testpaths = ["packages/core/tests", "services/api/tests", "services/ingest/tests"]
+testpaths = ["packages/core/tests", "packages/storage/tests", "services/api/tests", "services/ingest/tests"]
 addopts = "-ra --strict-markers --import-mode=importlib"
+markers = ["integration: needs DynamoDB Local (make up)"]
 filterwarnings = [
     # Starlette's TestClient warns about its httpx backend; harmless for tests.
     "ignore:Using `httpx` with `starlette.testclient` is deprecated",

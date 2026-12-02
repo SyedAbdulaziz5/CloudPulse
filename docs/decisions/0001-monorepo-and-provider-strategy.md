@@ -17,6 +17,7 @@ AWS paths must be verifiable without one.
    - `apps/web`: Next.js dashboard (npm).
    - `packages/core`: shared Pydantic domain models and pure business logic
      (detection, correlation, cost analysis). No I/O.
+   - `packages/storage`: repository interfaces and DynamoDB/in-memory backends.
    - `services/api`: FastAPI HTTP layer.
    - `services/ingest`: SQS-triggered Lambda consumer.
    - `infra/terraform`: infrastructure as code.

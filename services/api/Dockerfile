@@ -13,6 +13,7 @@ WORKDIR /app
 
 COPY pyproject.toml uv.lock .python-version ./
 COPY packages/core packages/core
+COPY packages/storage packages/storage
 COPY services/api services/api
 COPY services/ingest/pyproject.toml services/ingest/pyproject.toml
 COPY services/ingest/src services/ingest/src
@@ -28,4 +29,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
 
-CMD ["uvicorn", "cloudpulse_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "cloudpulse_api.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
