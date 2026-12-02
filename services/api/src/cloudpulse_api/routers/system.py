@@ -32,5 +32,5 @@ def system_info(container: ContainerDep) -> SystemInfo:
         environment=settings.env,
         data_is_simulated=settings.mode is OperatingMode.DEMO,
         storage_backend=container.repositories.backend,
-        integrations=[container.check_storage()],
+        integrations=[container.check_storage(), container.check_providers()],
     )

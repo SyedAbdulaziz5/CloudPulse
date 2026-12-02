@@ -10,7 +10,14 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from cloudpulse_api.settings import Settings, StorageBackend
-from cloudpulse_core.models import IntegrationState, IntegrationStatus
+from cloudpulse_core.models import (
+    DataOrigin,
+    IntegrationState,
+    IntegrationStatus,
+    OperatingMode,
+)
+from cloudpulse_core.providers import Providers, ProviderUnavailableError
+from cloudpulse_providers import aws_providers, simulation_providers
 from cloudpulse_storage import (
     Repositories,
     StorageError,
@@ -26,6 +33,7 @@ logger = logging.getLogger("cloudpulse.container")
 class Container:
     settings: Settings
     repositories: Repositories
+    providers: Providers
 
     def check_storage(self) -> IntegrationStatus:
         started = time.perf_counter()
@@ -33,11 +41,13 @@ class Container:
         try:
             self.repositories.ping()
         except StorageError as exc:
+            # Backend errors can contain hostnames or ARNs: log them, do not return them.
+            logger.warning("storage check failed", extra={"error": str(exc)})
             return IntegrationStatus(
                 name=name,
                 state=IntegrationState.UNAVAILABLE,
                 mode=self.settings.mode,
-                message=str(exc)[:500],
+                message="Storage backend is unavailable; see the API logs",
             )
         return IntegrationStatus(
             name=name,
@@ -46,6 +56,35 @@ class Container:
             message=_storage_description(self.settings),
             latency_ms=int((time.perf_counter() - started) * 1000),
         )
+
+    def check_providers(self) -> IntegrationStatus:
+        started = time.perf_counter()
+        name = f"infrastructure:{self.providers.origin.value}"
+        try:
+            self.providers.resources.ping()
+        except ProviderUnavailableError as exc:
+            return IntegrationStatus(
+                name=name,
+                state=IntegrationState.UNAVAILABLE,
+                mode=self.settings.mode,
+                message=str(exc),
+            )
+        simulated = self.providers.origin is DataOrigin.SIMULATED
+        return IntegrationStatus(
+            name=name,
+            state=IntegrationState.CONNECTED,
+            mode=self.settings.mode,
+            message="Deterministic simulated infrastructure"
+            if simulated
+            else f"AWS {self.settings.aws_region}",
+            latency_ms=int((time.perf_counter() - started) * 1000),
+        )
+
+
+def build_providers(settings: Settings) -> Providers:
+    if settings.mode is OperatingMode.DEMO:
+        return simulation_providers(seed=settings.simulation_seed)
+    return aws_providers(settings.aws_region, settings.aws_timeout_seconds)
 
 
 def _storage_description(settings: Settings) -> str:

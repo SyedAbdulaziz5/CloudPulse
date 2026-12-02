@@ -43,6 +43,9 @@ class Settings(BaseSettings):
         default=None,
         description="Create the table on startup. Defaults to true only for local/test.",
     )
+    simulation_seed: int = Field(
+        default=42, description="DEMO mode: the same seed always produces the same data."
+    )
     aws_region: str = Field(
         default="us-east-1", validation_alias=AliasChoices("CLOUDPULSE_AWS_REGION", "AWS_REGION")
     )

@@ -14,6 +14,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
 COPY packages/core packages/core
 COPY packages/storage packages/storage
+COPY packages/providers packages/providers
 COPY services/api services/api
 COPY services/ingest/pyproject.toml services/ingest/pyproject.toml
 COPY services/ingest/src services/ingest/src

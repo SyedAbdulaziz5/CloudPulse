@@ -8,6 +8,7 @@ chronological order, and the prefix makes an ID's type obvious when debugging.
 
 from __future__ import annotations
 
+import hashlib
 import secrets
 import time
 from enum import StrEnum
@@ -33,7 +34,10 @@ def _ulid(timestamp_ms: int | None = None) -> str:
     ts = int(time.time() * 1000) if timestamp_ms is None else timestamp_ms
     if not 0 <= ts < 2**48:
         raise ValueError("timestamp out of ULID range")
-    value = (ts << 80) | secrets.randbits(80)
+    return _encode((ts << 80) | secrets.randbits(80))
+
+
+def _encode(value: int) -> str:
     chars = []
     for _ in range(_ULID_LEN):
         chars.append(_CROCKFORD[value & 0x1F])
@@ -44,6 +48,16 @@ def _ulid(timestamp_ms: int | None = None) -> str:
 def new_id(prefix: IdPrefix, timestamp_ms: int | None = None) -> str:
     """Return a new prefixed ULID, e.g. ``inc_01JE8Z...``."""
     return f"{prefix.value}_{_ulid(timestamp_ms)}"
+
+
+def stable_id(prefix: IdPrefix, key: str) -> str:
+    """Return the same ID every time for ``key`` (e.g. an ARN).
+
+    Used for things CloudPulse observes rather than creates. Same format as
+    ``new_id`` but hash-based, so these IDs do not sort by time.
+    """
+    value = int.from_bytes(hashlib.sha256(key.encode()).digest()[:16])
+    return f"{prefix.value}_{_encode(value)}"
 
 
 def is_valid_id(value: str, prefix: IdPrefix) -> bool:

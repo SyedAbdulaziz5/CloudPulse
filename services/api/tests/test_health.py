@@ -36,4 +36,4 @@ def test_readiness_503_when_storage_down(monkeypatch) -> None:  # type: ignore[n
     body = response.json()
     assert body["status"] == "not_ready"
     assert body["checks"][0]["state"] == "unavailable"
-    assert "connection refused" in body["checks"][0]["message"]
+    assert "connection refused" not in response.text  # internals are logged, not returned

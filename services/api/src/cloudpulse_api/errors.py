@@ -18,6 +18,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from cloudpulse_api.logging_config import request_id_var
 from cloudpulse_core.models import InvalidStatusTransitionError
+from cloudpulse_core.providers import ProviderUnavailableError, ResourceNotFoundError
 from cloudpulse_storage import (
     AlreadyExistsError,
     InvalidCursorError,
@@ -95,6 +96,14 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(InvalidCursorError)
     async def _cursor(_: Request, exc: InvalidCursorError) -> JSONResponse:
         return error_response(400, "invalid_cursor", str(exc))
+
+    @app.exception_handler(ResourceNotFoundError)
+    async def _resource(_: Request, exc: ResourceNotFoundError) -> JSONResponse:
+        return error_response(404, "not_found", str(exc))
+
+    @app.exception_handler(ProviderUnavailableError)
+    async def _provider(_: Request, exc: ProviderUnavailableError) -> JSONResponse:
+        return error_response(503, "provider_unavailable", str(exc))
 
     @app.exception_handler(StorageUnavailableError)
     async def _storage(_: Request, exc: StorageUnavailableError) -> JSONResponse:

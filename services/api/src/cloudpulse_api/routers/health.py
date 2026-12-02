@@ -37,9 +37,11 @@ def health() -> LivenessResponse:
     responses={503: {"model": ReadinessResponse, "description": "A dependency is unavailable"}},
 )
 def ready(container: ContainerDep, response: Response) -> ReadinessResponse:
-    """Checks every required dependency. Returns 503 if any is unavailable."""
-    checks = [container.check_storage()]
-    is_ready = all(c.state is IntegrationState.CONNECTED for c in checks)
+    """503 if storage is down. Infrastructure provider state is reported but not required,
+    because stored incidents stay readable without it."""
+    storage = container.check_storage()
+    checks = [storage, container.check_providers()]
+    is_ready = storage.state is IntegrationState.CONNECTED
     if not is_ready:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return ReadinessResponse(status="ready" if is_ready else "not_ready", checks=checks)

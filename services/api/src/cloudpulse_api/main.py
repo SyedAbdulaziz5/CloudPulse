@@ -13,19 +13,22 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 import cloudpulse_core
-from cloudpulse_api.container import Container, build_repositories
+from cloudpulse_api.container import Container, build_providers, build_repositories
 from cloudpulse_api.errors import ErrorResponse, install_error_handlers
 from cloudpulse_api.logging_config import configure_logging
 from cloudpulse_api.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
-from cloudpulse_api.routers import health, system
+from cloudpulse_api.routers import health, infrastructure, system
 from cloudpulse_api.settings import Settings
+from cloudpulse_core.providers import Providers
 from cloudpulse_storage import Repositories
 
 logger = logging.getLogger("cloudpulse.api")
 
 
 def create_app(
-    settings: Settings | None = None, repositories: Repositories | None = None
+    settings: Settings | None = None,
+    repositories: Repositories | None = None,
+    providers: Providers | None = None,
 ) -> FastAPI:
     """Build the API. Tests inject settings and repositories; production reads env."""
     settings = settings or Settings()
@@ -34,7 +37,11 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         repos = repositories or build_repositories(settings)
-        app.state.container = Container(settings=settings, repositories=repos)
+        app.state.container = Container(
+            settings=settings,
+            repositories=repos,
+            providers=providers or build_providers(settings),
+        )
         logger.info(
             "cloudpulse api started",
             extra={"mode": settings.mode.value, "env": settings.env, "storage": repos.backend},
@@ -66,4 +73,5 @@ def create_app(
 
     app.include_router(health.router)
     app.include_router(system.router)
+    app.include_router(infrastructure.router)
     return app
