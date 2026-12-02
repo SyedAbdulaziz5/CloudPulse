@@ -1,0 +1,23 @@
+name: cloudpulse
+
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:latest
+    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-inMemory"]
+    ports:
+      - "${CLOUDPULSE_DYNAMODB_PORT:-8001}:8000"
+
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      CLOUDPULSE_MODE: ${CLOUDPULSE_MODE:-demo}
+      CLOUDPULSE_DYNAMODB_ENDPOINT: http://dynamodb:8000
+    ports:
+      - "${CLOUDPULSE_API_PORT:-8080}:8000"
+    depends_on:
+      - dynamodb
